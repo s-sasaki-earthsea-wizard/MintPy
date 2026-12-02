@@ -174,6 +174,15 @@ def test_reference_point_position(tmp_path, grid):
     assert np.abs(offset).max() < _max_offset(meta), f'offset in (row, col): {offset}'
 
 
+def test_reference_point_outside_subset(tmp_path):
+    """No marker for a reference pixel outside of the subset, next to the turned UTM grid."""
+    meta = GRIDS['utm_north']
+    for ref_yx, opts in [((49, 150), ['--sub-y', '50', '240']),
+                         ((120, 99), ['--sub-x', '100', '300'])]:
+        img = _run_save_kmz(tmp_path, meta, MARKS, ref_yx=ref_yx, opts=opts)[1]
+        assert not np.any((img[:, :, 3] > 0.5) & (img[:, :, :3].max(axis=2) < 0.5))
+
+
 def _row_col_data(length=LENGTH, width=WIDTH):
     """Matrix whose value gives the pixel: row + col / 1000."""
     rows, cols = np.mgrid[0:length, 0:width]
@@ -254,6 +263,12 @@ def test_reproject_utm2latlon_reference_pixel():
 
     ref_yx_out = _find_pixel(out_meta, float(out_meta['REF_LAT']), float(out_meta['REF_LON']))
     assert ref_yx_out == (int(out_meta['REF_Y']), int(out_meta['REF_X']))
+
+    # a reference pixel outside of the matrix, as after a subset, is not in the output one
+    for ref_yx in [(-1, 150), (LENGTH, 150), (120, -1), (120, WIDTH)]:
+        meta = {**GRIDS['utm_north'], 'REF_Y': str(ref_yx[0]), 'REF_X': str(ref_yx[1])}
+        out_meta = reproject_utm2latlon(_row_col_data(), meta)[1]
+        assert 'REF_Y' not in out_meta.keys() and 'REF_X' not in out_meta.keys()
 
 
 def test_reproject_utm2latlon_antimeridian():

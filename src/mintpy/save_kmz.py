@@ -300,14 +300,18 @@ def reproject_utm2latlon(data, meta, max_num_pixel=4e6):
 
     # reference pixel: the output pixel under the center of the input one
     if 'REF_Y' in meta.keys() and 'REF_X' in meta.keys():
-        ref_lon, ref_lat = utm2ll.transform(
-            x0 + x_step * (int(meta['REF_X']) + 0.5),
-            y0 + y_step * (int(meta['REF_Y']) + 0.5),
-        )
-        ref_lon = west + (ref_lon - west) % 360
-        meta['REF_LAT'], meta['REF_LON'] = str(ref_lat), str(ref_lon)
-        meta['REF_Y'] = str(int(np.floor((ref_lat - north) / lat_step)))
-        meta['REF_X'] = str(int(np.floor((ref_lon - west) / lon_step)))
+        ref_y, ref_x = int(meta['REF_Y']), int(meta['REF_X'])
+        if 0 <= ref_y < length and 0 <= ref_x < width:
+            ref_lon, ref_lat = utm2ll.transform(x0 + x_step * (ref_x + 0.5), y0 + y_step * (ref_y + 0.5))
+            ref_lon = west + (ref_lon - west) % 360
+            meta['REF_LAT'], meta['REF_LON'] = str(ref_lat), str(ref_lon)
+            meta['REF_Y'] = str(int(np.floor((ref_lat - north) / lat_step)))
+            meta['REF_X'] = str(int(np.floor((ref_lon - west) / lon_step)))
+        else:
+            # outside of the input matrix, e.g. of a subset: it would be inside of the output
+            # one otherwise, next to the input matrix, as the latter does not fill the former
+            for key in ['REF_Y', 'REF_X', 'REF_LAT', 'REF_LON']:
+                meta.pop(key, None)
 
     return out_data, meta
 
