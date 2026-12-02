@@ -105,6 +105,9 @@ def _run_save_kmz(tmp_path, meta, marks, ref_yx=None, opts=()):
         img_file = overlay.find('{*}Icon/{*}href').text
         img = plt.imread(io.BytesIO(fz.read(img_file)), format='png')
 
+    # save_kmz.py leaves its two figures open
+    plt.close('all')
+
     return snwe, img
 
 
@@ -174,10 +177,16 @@ def test_reference_point_position(tmp_path, grid):
     assert np.abs(offset).max() < _max_offset(meta), f'offset in (row, col): {offset}'
 
 
-def test_reference_point_outside_subset(tmp_path):
-    """No marker for a reference pixel outside of the subset, next to the turned UTM grid."""
-    meta = GRIDS['utm_north']
+@pytest.mark.parametrize('grid', ['latlon', 'utm_north'])
+def test_reference_point_outside_subset(tmp_path, grid):
+    """No marker for a reference pixel outside of the subset, not even by one pixel.
+
+    Such a marker would reach into the image of a grid in lat/lon, and be right in the image
+    of a grid in UTM, in the corner that the turned grid leaves empty.
+    """
+    meta = GRIDS[grid]
     for ref_yx, opts in [((49, 150), ['--sub-y', '50', '240']),
+                         ((239, 150), ['--sub-y', '0', '239']),
                          ((120, 99), ['--sub-x', '100', '300'])]:
         img = _run_save_kmz(tmp_path, meta, MARKS, ref_yx=ref_yx, opts=opts)[1]
         assert not np.any((img[:, :, 3] > 0.5) & (img[:, :, :3].max(axis=2) < 0.5))
@@ -274,7 +283,9 @@ def test_reproject_utm2latlon_reference_pixel():
 def test_reproject_utm2latlon_antimeridian():
     """A grid across the antimeridian stays in one piece, with the longitude beyond 180 deg."""
     # UTM zone 60N at 52 N: 180 E is 3 deg east of the central meridian, at about 705.6 km
-    meta = _utm_meta('60N', 32660, 695000, 5770000)
+    # with the reference pixel on the east side of it, where pyproj gives a negative longitude
+    ref_yx = (120, 280)
+    meta = {**_utm_meta('60N', 32660, 695000, 5770000), 'REF_Y': str(ref_yx[0]), 'REF_X': str(ref_yx[1])}
     out_data, out_meta = reproject_utm2latlon(_row_col_data(), meta)
 
     west = float(out_meta['X_FIRST'])
@@ -289,6 +300,11 @@ def test_reproject_utm2latlon_antimeridian():
         value = out_data[_find_pixel(out_meta, lat, west + (lon - west) % 360)]
         assert abs(np.floor(value) - row) <= 1
         assert abs(value % 1 * 1000 - col) <= 1
+
+    assert 180 < float(out_meta['REF_LON']) < east
+    value = out_data[int(out_meta['REF_Y']), int(out_meta['REF_X'])]
+    assert abs(np.floor(value) - ref_yx[0]) <= 1
+    assert abs(value % 1 * 1000 - ref_yx[1]) <= 1
 
 
 def test_reproject_utm2latlon_extent():

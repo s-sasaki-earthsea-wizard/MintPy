@@ -349,10 +349,13 @@ def write_kmz_overlay(data, meta, out_file, inps):
     ax.imshow(data, vmin=inps.vlim[0], vmax=inps.vlim[1], cmap=inps.colormap,
               aspect='auto', interpolation='nearest')
 
-    # Plot - reference pixel
+    # Plot - reference pixel, if it is in the data matrix, i.e. not left out by a subset
+    width = int(meta['WIDTH'])
+    length = int(meta['LENGTH'])
     rx = meta.get('REF_X', None)
     ry = meta.get('REF_Y', None)
-    if inps.disp_ref_pixel and rx is not None and ry is not None:
+    if (inps.disp_ref_pixel and rx is not None and ry is not None
+            and 0 <= int(rx) < width and 0 <= int(ry) < length):
         ax.plot(int(rx), int(ry), inps.ref_marker,
                 color=inps.ref_marker_color,
                 ms=inps.ref_marker_size)
@@ -362,8 +365,6 @@ def write_kmz_overlay(data, meta, out_file, inps):
 
     # imshow() puts the pixel centers on the integers, so the matrix spans from -0.5 to
     # size-0.5. Show exactly that extent, as the LatLonBox below is the outer edge of it.
-    width = int(meta['WIDTH'])
-    length = int(meta['LENGTH'])
     ax.set_xlim([-0.5, width - 0.5])
     ax.set_ylim([length - 0.5, -0.5])
 
