@@ -263,10 +263,12 @@ def write_kmz_overlay(data, meta, out_file, inps):
     else:
         print('no plot for reference point.')
 
+    # imshow() puts the pixel centers on the integers, so the matrix spans from -0.5 to
+    # size-0.5. Show exactly that extent, as the LatLonBox below is the outer edge of it.
     width = int(meta['WIDTH'])
     length = int(meta['LENGTH'])
-    ax.set_xlim([0, width])
-    ax.set_ylim([length, 0])
+    ax.set_xlim([-0.5, width - 0.5])
+    ax.set_ylim([length - 0.5, -0.5])
 
     out_file_base = os.path.splitext(out_file)[0]
     data_png_file = out_file_base + '_data.png'
