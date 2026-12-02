@@ -292,6 +292,7 @@ def reproject_utm2latlon(data, meta, max_num_pixel=4e6):
     # metadata of the output matrix
     meta = {**meta}
     meta['LENGTH'], meta['WIDTH'] = str(out_length), str(out_width)
+    meta['YMAX'], meta['XMAX'] = str(out_length - 1), str(out_width - 1)
     meta['Y_FIRST'], meta['X_FIRST'] = str(north), str(west)
     meta['Y_STEP'], meta['X_STEP'] = str(lat_step), str(lon_step)
     meta['Y_UNIT'] = meta['X_UNIT'] = 'degrees'

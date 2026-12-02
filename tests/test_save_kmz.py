@@ -187,7 +187,8 @@ def test_reference_point_outside_subset(tmp_path, grid):
     meta = GRIDS[grid]
     for ref_yx, opts in [((49, 150), ['--sub-y', '50', '240']),
                          ((239, 150), ['--sub-y', '0', '239']),
-                         ((120, 99), ['--sub-x', '100', '300'])]:
+                         ((120, 99), ['--sub-x', '100', '300']),
+                         ((120, 299), ['--sub-x', '0', '299'])]:
         img = _run_save_kmz(tmp_path, meta, MARKS, ref_yx=ref_yx, opts=opts)[1]
         assert not np.any((img[:, :, 3] > 0.5) & (img[:, :, :3].max(axis=2) < 0.5))
 
@@ -217,6 +218,7 @@ def test_reproject_utm2latlon_vs_gdal(grid):
     out_data, out_meta = reproject_utm2latlon(data, meta)
     out_length, out_width = out_data.shape
     assert (out_length, out_width) == (int(out_meta['LENGTH']), int(out_meta['WIDTH']))
+    assert (out_length, out_width) == (int(out_meta['YMAX']) + 1, int(out_meta['XMAX']) + 1)
     assert 'UTM_ZONE' not in out_meta.keys()
 
     # input matrix as a GDAL dataset
